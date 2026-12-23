@@ -7,8 +7,9 @@
 </h1>
 
 <p align="center">
-  <a href="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml"><img src="https://github.com/walidboulanouar/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/sathvikkasanagpttu/freefall/actions/workflows/ci.yml"><img src="https://github.com/sathvikkasanagpttu/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/version-0.3.1-green" alt="Version 0.3.1">
   <img src="https://img.shields.io/badge/macOS-14%2B%20(Apple%20silicon)-black?logo=apple" alt="macOS 14+ Apple silicon">
   <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows preview">
   <img src="https://img.shields.io/badge/Linux-preview-555555" alt="Linux preview">
@@ -30,9 +31,24 @@ Freefall streams your screen and voice to any model — OpenAI, Anthropic, Googl
   </picture>
 </p>
 
+## Contents
+
+- [Quick Start](#quick-start)
+- [How It Works](#how-it-works)
+- [The macOS App](#the-macos-app)
+- [Command Line](#command-line)
+- [Live Mode (preview)](#live-mode-preview)
+- [Models, Decisions & Speech](#models-decisions--speech)
+- [MCP Server](#mcp-server)
+- [Command Grammar](#command-grammar)
+- [Privacy & Safety](#privacy--safety)
+- [Repository Layout](#repository-layout)
+- [Contributing](#contributing)
+- [License](#license)
+
 ## Quick Start
 
-Version **0.3.0** (17 Dec 2026). **macOS 14+ on Apple silicon** (Intel Macs are not supported). Windows (unsigned MSI) and Linux x86_64 (AppImage) previews are on the [releases page](https://github.com/walidboulanouar/freefall/releases/latest).
+Version **0.3.1** (23 Dec 2026). **macOS 14+ on Apple silicon** (Intel Macs are not supported). Windows (unsigned MSI) and Linux x86_64 (AppImage) previews are on the [releases page](https://github.com/sathvikkasanagpttu/freefall/releases/latest).
 
 ### macOS
 
@@ -42,12 +58,12 @@ Version **0.3.0** (17 Dec 2026). **macOS 14+ on Apple silicon** (Intel Macs are 
 curl -fsSL https://walidboulanouar.github.io/freefall/install.sh | sh
 ```
 
-**DMG:** Download [Freefall-macOS.dmg](https://github.com/walidboulanouar/freefall/releases/latest/download/Freefall-macOS.dmg), drag to **Applications**, open once, then go to **System Settings > Privacy & Security > Open Anyway** (unsigned build; macOS 14 also supports right-click > Open).
+**DMG:** Download [Freefall-macOS.dmg](https://github.com/sathvikkasanagpttu/freefall/releases/latest/download/Freefall-macOS.dmg), drag to **Applications**, open once, then go to **System Settings > Privacy & Security > Open Anyway** (unsigned build; macOS 14 also supports right-click > Open).
 
 **From source** (requires Command Line Tools via `xcode-select --install` and Python 3.11+ or [uv](https://docs.astral.sh/uv/) — no Xcode needed):
 
 ```bash
-git clone https://github.com/walidboulanouar/freefall && cd freefall
+git clone https://github.com/sathvikkasanagpttu/freefall && cd freefall
 make app                      # builds .venv brain + signed app/build/Freefall.app
 open app/build/Freefall.app
 ```
@@ -390,6 +406,18 @@ Use a local model (and on-device STT or `whisper-local`) to keep everything on y
 - **Local MCP:** HTTP binds to `127.0.0.1` and requires a bearer token.
 
 Report vulnerabilities privately — see [SECURITY.md](SECURITY.md).
+
+## Repository Layout
+
+| Path | Purpose |
+|---|---|
+| `src/freefall/` | Python brain, providers, decision backends, safety gate, STT, and MCP server |
+| `app/` | Native macOS Swift menu-bar app (`FreefallApp`), `FixtureApp`, and `freefall-client` |
+| `clients/` | Rust workspace (`protocol`, `core`, `windows`, `linux`, and `brain/` parity crates) |
+| `protocol/` | Shared JSON Schema wire specification (`v1`) |
+| `tests/` | Offline Python test suite and benchmarks |
+| `scripts/` | Build, DMG packaging, benchmarking, and CI gate scripts |
+| `docs/` | Architecture, app signing, drawing, and protocol documentation |
 
 ## Roadmap
 
