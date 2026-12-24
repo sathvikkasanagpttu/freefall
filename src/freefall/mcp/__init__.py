@@ -9,8 +9,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from mcp.server.fastmcp import FastMCP
-from mcp.server.fastmcp.server import Settings
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.server import Settings
 from mcp.types import ImageContent, TextContent
 from starlette.responses import Response
 from pydantic import BaseModel, Field
@@ -21,13 +22,13 @@ from ..server import Session, socket_path
 Mode = Literal["dry-run", "background", "drive", "guide"]
 
 
-class LocalHTTP(FastMCP):
-    def streamable_http_app(self):
+class LocalHTTP(MCPServer):
+    def streamable_http_app(self, *, stateless_http: bool = True, **kwargs):
         token = os.environ.get("FREEFALL_MCP_TOKEN", "")
         if len(token) < 32 or not token.isascii() or not token.isprintable() or " " in token:
             raise ValueError("Set FREEFALL_MCP_TOKEN to a random token (32+ printable ASCII characters, no spaces)")
         expected = ("Bearer " + token).encode()
-        app = super().streamable_http_app()
+        app = super().streamable_http_app(stateless_http=stateless_http, **kwargs)
 
         def authenticate(next_app):
             async def handle(scope, receive, send):
@@ -123,23 +124,26 @@ def build(bridge=None, host="127.0.0.1", port=8766, *, http=False):
 
     # Resolve the SDK lifespan forward reference before settings validation.
     Settings.model_rebuild()
-    server = LocalHTTP if http else FastMCP
+    server = LocalHTTP if http else MCPServer
     m = server(
         "freefall",
-        host=host,
-        port=port,
-        stateless_http=http,
         lifespan=None if http else lifespan,
     )
+
+    async def _call(op: str, **args):
+        try:
+            return await bridge.call(op, **args)
+        except (ValueError, TypeError) as exc:
+            raise ToolError(str(exc)) from exc
 
     @m.tool()
     async def freefall_observe():
         """Return the latest JPEG, frame sequence, mode, label and task states."""
-        data = await bridge.call("observe")
+        data = await _call("observe")
         jpeg = data.pop("jpeg")
         return [
             TextContent(type="text", text=json.dumps(data)),
-            ImageContent(type="image", data=jpeg, mimeType="image/jpeg"),
+            ImageContent(type="image", data=jpeg, mime_type="image/jpeg"),
         ]
 
     @m.tool()
@@ -151,7 +155,7 @@ def build(bridge=None, host="127.0.0.1", port=8766, *, http=False):
     ) -> dict:
         """Start a task in `mode`, or in the app's current mode (Background by default; dry-run
         without the app). Poll freefall_task_status with task_id. Drive needs explicit app consent."""
-        return await bridge.call("run_task", text=text, mode=mode, provider=provider, decider=decider)
+        return await _call("run_task", text=text, mode=mode, provider=provider, decider=decider)
 
     @m.tool()
     async def freefall_task_status(id: int) -> dict:
@@ -161,19 +165,19 @@ def build(bridge=None, host="127.0.0.1", port=8766, *, http=False):
         or an upgrade an earlier id may be unknown; then its outcome is unavailable, so check
         what actually happened before submitting the task again. An unknown id never answers
         for another task."""
-        return await bridge.call("task_status", id=id)
+        return await _call("task_status", id=id)
 
     @m.tool()
     async def freefall_tasks() -> list[dict]:
         """List this session's active, queued, done and stopped tasks. Each has `outcome`:
         "needs_input" (done on a question for the user: bring it back to them), "completed",
         "stopped", or null while active or queued."""
-        return await bridge.call("tasks")
+        return await _call("tasks")
 
     @m.tool()
     async def freefall_act(lines: list[str]) -> list[str]:
         """Run validated command lines in order through safety in the current mode. Coordinates are JPEG pixels."""
-        return await bridge.call("act", lines=lines)
+        return await _call("act", lines=lines)
 
     @m.tool()
     async def freefall_point(instruction: str) -> list[str]:
@@ -184,24 +188,24 @@ def build(bridge=None, host="127.0.0.1", port=8766, *, http=False):
         if not instruction:
             # Otherwise the empty line reaches the command parser and comes back
             # as "invalid command batch", which names neither the tool nor the argument.
-            raise ValueError("point needs an instruction, e.g. 'Click the \"Apply\" button'")
+            raise ToolError("point needs an instruction, e.g. 'Click the \"Apply\" button'")
         quoted = instruction.replace("\\", "\\\\").replace('"', '\\"')
-        return await bridge.call("act", lines=[f'point "{quoted}"'])
+        return await _call("act", lines=[f'point "{quoted}"'])
 
     @m.tool()
     async def freefall_decide(questions: list[Decision]) -> list[dict]:
         """Ask predicate, choice (options) or score (levels) questions about the screen without acting."""
-        return await bridge.call("decide", questions=[q.model_dump() for q in questions])
+        return await _call("decide", questions=[q.model_dump() for q in questions])
 
     @m.tool()
     async def freefall_stop() -> dict:
         """Cancel the current task and pending commands. A fresh frame is required to resume."""
-        return await bridge.call("stop")
+        return await _call("stop")
 
     @m.tool()
     async def freefall_set_mode(mode: Mode) -> dict:
         """Select a supported input mode while idle. Only the app can grant drive consent."""
-        return await bridge.call("set_mode", mode=mode)
+        return await _call("set_mode", mode=mode)
 
     return m
 
@@ -217,7 +221,11 @@ def run(http):
         # A shared local brain must survive individual stateless HTTP requests.
         bridge = Bridge()
         try:
-            await build(bridge, host, int(port), http=True).run_streamable_http_async()
+            await build(bridge, host, int(port), http=True).run_streamable_http_async(
+                host=host,
+                port=int(port),
+                stateless_http=True,
+            )
         finally:
             await bridge.close()
 
