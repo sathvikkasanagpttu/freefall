@@ -63,6 +63,10 @@ doctor: $(PY)
 demo: $(PY)
 	$(CLI) run --provider fake:demo --decider local --text "show me a dry run"
 
+.PHONY: demo-offline
+demo-offline: $(PY)
+	$(PY) scripts/demo_offline.py
+
 dmg:
 	scripts/build_dmg.sh
 

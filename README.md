@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/sathvikkasanagpttu/freefall/actions/workflows/ci.yml"><img src="https://github.com/sathvikkasanagpttu/freefall/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/version-0.3.2-green" alt="Version 0.3.2">
+  <img src="https://img.shields.io/badge/version-0.3.3-green" alt="Version 0.3.3">
   <img src="https://img.shields.io/badge/macOS-14%2B%20(Apple%20silicon)-black?logo=apple" alt="macOS 14+ Apple silicon">
   <img src="https://img.shields.io/badge/Windows-preview-0078D4" alt="Windows preview">
   <img src="https://img.shields.io/badge/Linux-preview-555555" alt="Linux preview">
@@ -48,7 +48,7 @@ Freefall streams your screen and voice to any model — OpenAI, Anthropic, Googl
 
 ## Quick Start
 
-Version **0.3.2** (24 Dec 2026). **macOS 14+ on Apple silicon** (Intel Macs are not supported). Windows (unsigned MSI) and Linux x86_64 (AppImage) previews are on the [releases page](https://github.com/sathvikkasanagpttu/freefall/releases/latest).
+Version **0.3.3** (1 Jan 2027). **macOS 14+ on Apple silicon** (Intel Macs are not supported). Windows (unsigned MSI) and Linux x86_64 (AppImage) previews are on the [releases page](https://github.com/sathvikkasanagpttu/freefall/releases/latest).
 
 ### macOS
 
@@ -71,6 +71,8 @@ open app/build/Freefall.app
 On first launch, **See it work first** runs a scripted dry run with no key or permissions. Onboarding then requests permissions, lets you pick a model (or **Demo** / **Local**), saves keys in your login Keychain, discloses what leaves your Mac, and runs a dry run on your real screen.
 
 ### Terminal only (no app)
+
+Use `make demo-offline` to preview the scripted commands with a synthetic frame. It requires no active display and does not execute the commands.
 
 ```bash
 make demo                     # scripted offline dry run, no key needed
